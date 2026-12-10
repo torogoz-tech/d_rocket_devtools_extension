@@ -129,13 +129,139 @@ class DrocketDiagnosticDetailsDialog extends StatelessWidget {
   }
 
   Widget _restDetails(BuildContext context) {
+    final request = _payloadMap(metadata['request']);
+    final response = _payloadMap(metadata['response']);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        _payloadPanel(context, 'Request', metadata['request']),
+        _payloadPanel(context, 'Request', request),
+        if (request['multipart'] is Map<String, Object?>) ...<Widget>[
+          const SizedBox(height: 12),
+          _multipartPanel(
+            context,
+            'Multipart upload',
+            request['multipart']! as Map<String, Object?>,
+          ),
+        ],
         const SizedBox(height: 12),
-        _payloadPanel(context, 'Response', metadata['response']),
+        _payloadPanel(context, 'Response', response),
+        if (response['multipart'] is Map<String, Object?>) ...<Widget>[
+          const SizedBox(height: 12),
+          _multipartPanel(
+            context,
+            'Multipart response',
+            response['multipart']! as Map<String, Object?>,
+          ),
+        ],
+        if (response['retryAfter'] != null ||
+            response['transfer'] is Map) ...<Widget>[
+          const SizedBox(height: 12),
+          _transportPanel(context, response),
+        ],
       ],
+    );
+  }
+
+  Map<String, Object?> _payloadMap(Object? value) {
+    return value is Map ? value.cast<String, Object?>() : <String, Object?>{};
+  }
+
+  Widget _multipartPanel(
+    BuildContext context,
+    String title,
+    Map<String, Object?> payload,
+  ) {
+    final Object? rawParts = payload['parts'];
+    final List<Map<String, Object?>> parts = rawParts is List
+        ? rawParts.whereType<Map>().map((part) {
+            return part.cast<String, Object?>();
+          }).toList(growable: false)
+        : const <Map<String, Object?>>[];
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: Theme.of(context).dividerColor),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Text(title, style: Theme.of(context).textTheme.titleSmall),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 28,
+            runSpacing: 12,
+            children: <Widget>[
+              _detail(context, 'Boundary', '${payload['boundary'] ?? '—'}'),
+              _detail(
+                  context, 'Parts', '${payload['partCount'] ?? parts.length}'),
+            ],
+          ),
+          const SizedBox(height: 12),
+          ...parts.asMap().entries.map(
+                (entry) =>
+                    _multipartPartTile(context, entry.key + 1, entry.value),
+              ),
+        ],
+      ),
+    );
+  }
+
+  Widget _multipartPartTile(
+    BuildContext context,
+    int index,
+    Map<String, Object?> part,
+  ) {
+    final String label = '${part['filename'] ?? part['name'] ?? 'Part $index'}';
+    final String contentType = '${part['contentType'] ?? 'unknown type'}';
+    final String length = '${part['byteLength'] ?? 0} bytes';
+    final String range =
+        part['contentRange'] == null ? '' : ' · ${part['contentRange']}';
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: ListTile(
+        dense: true,
+        contentPadding: EdgeInsets.zero,
+        leading: const Icon(Icons.attach_file, size: 18),
+        title: Text(label),
+        subtitle: Text('$contentType · $length$range'),
+      ),
+    );
+  }
+
+  Widget _transportPanel(
+    BuildContext context,
+    Map<String, Object?> response,
+  ) {
+    final Map<String, Object?> transfer = _payloadMap(response['transfer']);
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: Theme.of(context).dividerColor),
+      ),
+      child: Wrap(
+        spacing: 28,
+        runSpacing: 12,
+        children: <Widget>[
+          if (response['retryAfter'] != null)
+            _detail(context, 'Retry-After', '${response['retryAfter']}'),
+          if (transfer['receivedBytes'] != null)
+            _detail(context, 'Received', '${transfer['receivedBytes']} bytes'),
+          if (transfer['totalBytes'] != null)
+            _detail(context, 'Total', '${transfer['totalBytes']} bytes'),
+          if (transfer['fraction'] != null)
+            _detail(
+              context,
+              'Progress',
+              '${((transfer['fraction'] as num).toDouble() * 100).toStringAsFixed(0)}%',
+            ),
+        ],
+      ),
     );
   }
 
@@ -170,16 +296,16 @@ class DrocketDiagnosticDetailsDialog extends StatelessWidget {
           if (payload.isEmpty)
             const Text('No data available')
           else
-            ...payload.entries.map(
-              (entry) => Padding(
-                padding: const EdgeInsets.only(bottom: 7),
-                child: _detail(
-                  context,
-                  _labelFor(entry.key),
-                  formatDiagnosticValue(entry.value),
+            ...payload.entries.where((entry) => entry.key != 'multipart').map(
+                  (entry) => Padding(
+                    padding: const EdgeInsets.only(bottom: 7),
+                    child: _detail(
+                      context,
+                      _labelFor(entry.key),
+                      formatDiagnosticValue(entry.value),
+                    ),
+                  ),
                 ),
-              ),
-            ),
           if (payload['bodyTruncated'] == true)
             const Padding(
               padding: EdgeInsets.only(top: 4),

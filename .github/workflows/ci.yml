@@ -24,6 +24,8 @@ jobs:
       - run: flutter pub get
       - run: flutter analyze
       - run: flutter test --reporter=expanded
+      - name: Build extension assets
+        run: dart run devtools_extensions build_and_copy --source=. --dest=extension/devtools
       - run: dart run devtools_extensions validate --package=.
 
   package:
@@ -40,5 +42,7 @@ jobs:
         run: |
           test "$(sed -n 's/^version: *//p' pubspec.yaml | head -1)" = "${GITHUB_REF#refs/tags/v}"
       - run: flutter pub get
+      - name: Build extension assets
+        run: dart run devtools_extensions build_and_copy --source=. --dest=extension/devtools
       - run: dart run devtools_extensions validate --package=.
       - run: dart pub publish --dry-run

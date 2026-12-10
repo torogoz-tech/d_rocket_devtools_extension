@@ -42,4 +42,66 @@ void main() {
     expect(find.textContaining('"id": "evt-1"'), findsOneWidget);
     expect(find.textContaining('08/10/2026'), findsNWidgets(2));
   });
+
+  testWidgets('renders structured multipart request and response details',
+      (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: DrocketDiagnosticDetailsDialog(
+            event: <String, Object?>{
+              'category': 'rest',
+              'operation': 'POST',
+              'startedAt': '2026-10-08T19:42:35.000Z',
+              'durationMicros': 8000,
+              'success': true,
+              'metadata': <String, Object?>{
+                'request': <String, Object?>{
+                  'multipart': <String, Object?>{
+                    'boundary': 'request-boundary',
+                    'partCount': 2,
+                    'parts': <Map<String, Object?>>[
+                      <String, Object?>{
+                        'name': 'file',
+                        'filename': 'upload.bin',
+                        'contentType': 'application/octet-stream',
+                        'byteLength': 8,
+                      },
+                    ],
+                  },
+                },
+                'response': <String, Object?>{
+                  'retryAfter': '0',
+                  'transfer': <String, Object?>{
+                    'receivedBytes': 4,
+                    'totalBytes': 4,
+                  },
+                  'multipart': <String, Object?>{
+                    'boundary': 'response-boundary',
+                    'partCount': 1,
+                    'parts': <Map<String, Object?>>[
+                      <String, Object?>{
+                        'filename': 'result.bin',
+                        'contentType': 'application/octet-stream',
+                        'byteLength': 4,
+                      },
+                    ],
+                  },
+                },
+              },
+            },
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('Multipart upload'), findsOneWidget);
+    expect(find.text('Multipart response'), findsOneWidget);
+    expect(find.text('upload.bin'), findsOneWidget);
+    expect(find.text('result.bin'), findsOneWidget);
+    expect(find.text('Parts'), findsNWidgets(2));
+    expect(find.text('2'), findsOneWidget);
+    expect(find.text('Retry-After'), findsOneWidget);
+    expect(find.text('Received'), findsOneWidget);
+  });
 }

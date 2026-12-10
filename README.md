@@ -31,6 +31,10 @@ While the app is running in debug mode, open Flutter DevTools and select the
 appear without polling. The panel reconnects after a VM Service interruption,
 sorts by timestamp, and opens structured details for REST, SQLite/LINQ,
 migration, sync, cache, and realtime events.
+The list can be filtered by category, success/error status, duration and
+request/response payload size.
+REST details also show multipart boundaries and parts, Retry-After, and
+transfer progress without exposing binary payload contents.
 
 The download button copies the visible events as JSON. The upload button reads
 NDJSON from the clipboard, so output created by

@@ -9,12 +9,16 @@ import 'drocket_diagnostic_event_buffer.dart';
 import 'drocket_diagnostic_event_tile.dart';
 import 'drocket_diagnostic_metric_card.dart';
 import 'drocket_diagnostics_screen.dart';
+import 'drocket_diagnostic_event_filter.dart';
 
 class DrocketDiagnosticsScreenState extends State<DrocketDiagnosticsScreen> {
   final DrocketDiagnosticEventBuffer eventBuffer =
       DrocketDiagnosticEventBuffer();
   final TextEditingController searchController = TextEditingController();
   String filter = 'all';
+  String statusFilter = 'all';
+  String durationFilter = 'all';
+  String sizeFilter = 'all';
   String searchQuery = '';
   String? error;
   bool loading = true;
@@ -154,8 +158,14 @@ class DrocketDiagnosticsScreenState extends State<DrocketDiagnosticsScreen> {
   }
 
   List<Map<String, Object?>> get visibleEvents => events.where((event) {
-        final matchesCategory = filter == 'all' || event['category'] == filter;
-        if (!matchesCategory) return false;
+        final DrocketDiagnosticEventFilter eventFilter =
+            DrocketDiagnosticEventFilter(
+          category: filter,
+          status: statusFilter,
+          duration: durationFilter,
+          size: sizeFilter,
+        );
+        if (!eventFilter.matches(event)) return false;
         if (searchQuery.trim().isEmpty) return true;
         final query = searchQuery.toLowerCase();
         return <String>[
@@ -164,7 +174,14 @@ class DrocketDiagnosticsScreenState extends State<DrocketDiagnosticsScreen> {
           '${event['startedAt'] ?? ''}',
           '${event['metadata'] ?? ''}',
         ].join(' ').toLowerCase().contains(query);
-      }).toList(growable: false);
+      }).toList(growable: false)
+        ..sort((left, right) {
+          final DateTime leftTime =
+              DateTime.tryParse('${left['startedAt']}') ?? DateTime(1970);
+          final DateTime rightTime =
+              DateTime.tryParse('${right['startedAt']}') ?? DateTime(1970);
+          return rightTime.compareTo(leftTime);
+        });
 
   int get errorCount =>
       events.where((event) => event['success'] == false).length;
@@ -210,6 +227,19 @@ class DrocketDiagnosticsScreenState extends State<DrocketDiagnosticsScreen> {
       return started != null && started.isAfter(cutoff);
     }).length;
   }
+
+  int get realtimeReconnects => events.where((event) {
+        if (event['category'] != 'realtime') return false;
+        final Object? metadata = event['metadata'];
+        return metadata is Map && metadata['state'] == 'retrying';
+      }).length;
+
+  int get realtimeErrors => events.where((event) {
+        if (event['category'] != 'realtime') return false;
+        if (event['success'] == false) return true;
+        final Object? metadata = event['metadata'];
+        return metadata is Map && metadata['state'] == 'failed';
+      }).length;
 
   Map<String, int> get eventCountsByCategory {
     final counts = <String, int>{};
@@ -279,6 +309,40 @@ class DrocketDiagnosticsScreenState extends State<DrocketDiagnosticsScreen> {
               ],
               onChanged: (value) => setState(() => filter = value ?? 'all'),
             ),
+          ),
+          const SizedBox(width: 10),
+          _buildFilterDropdown(
+            value: statusFilter,
+            width: 125,
+            items: const <DropdownMenuItem<String>>[
+              DropdownMenuItem(value: 'all', child: Text('Any status')),
+              DropdownMenuItem(value: 'success', child: Text('Success')),
+              DropdownMenuItem(value: 'error', child: Text('Errors')),
+            ],
+            onChanged: (value) => setState(() => statusFilter = value ?? 'all'),
+          ),
+          const SizedBox(width: 10),
+          _buildFilterDropdown(
+            value: durationFilter,
+            width: 135,
+            items: const <DropdownMenuItem<String>>[
+              DropdownMenuItem(value: 'all', child: Text('Any duration')),
+              DropdownMenuItem(value: 'slow', child: Text('> 100 ms')),
+              DropdownMenuItem(value: 'verySlow', child: Text('> 1 s')),
+            ],
+            onChanged: (value) =>
+                setState(() => durationFilter = value ?? 'all'),
+          ),
+          const SizedBox(width: 10),
+          _buildFilterDropdown(
+            value: sizeFilter,
+            width: 120,
+            items: const <DropdownMenuItem<String>>[
+              DropdownMenuItem(value: 'all', child: Text('Any size')),
+              DropdownMenuItem(value: 'large', child: Text('> 1 MB')),
+              DropdownMenuItem(value: 'veryLarge', child: Text('> 10 MB')),
+            ],
+            onChanged: (value) => setState(() => sizeFilter = value ?? 'all'),
           ),
           IconButton(
             tooltip: 'Refresh events',
@@ -356,6 +420,17 @@ class DrocketDiagnosticsScreenState extends State<DrocketDiagnosticsScreen> {
                 value: '$requestsPerMinute',
                 icon: Icons.timeline,
               ),
+              DrocketDiagnosticMetricCard(
+                label: 'Realtime reconnects',
+                value: '$realtimeReconnects',
+                icon: Icons.sync,
+              ),
+              DrocketDiagnosticMetricCard(
+                label: 'Realtime errors',
+                value: '$realtimeErrors',
+                icon: Icons.wifi_tethering_error,
+                accent: realtimeErrors > 0 ? Colors.redAccent : Colors.green,
+              ),
             ],
           ),
           const SizedBox(height: 12),
@@ -388,6 +463,23 @@ class DrocketDiagnosticsScreenState extends State<DrocketDiagnosticsScreen> {
       '${includeSensitiveData ? '  •  sensitive payloads enabled' : ''}'
       '${counts.isEmpty ? '' : '  •  $counts'}',
       style: Theme.of(context).textTheme.bodySmall,
+    );
+  }
+
+  Widget _buildFilterDropdown({
+    required String value,
+    required double width,
+    required List<DropdownMenuItem<String>> items,
+    required ValueChanged<String?> onChanged,
+  }) {
+    return SizedBox(
+      width: width,
+      child: DropdownButton<String>(
+        isExpanded: true,
+        value: value,
+        items: items,
+        onChanged: onChanged,
+      ),
     );
   }
 
