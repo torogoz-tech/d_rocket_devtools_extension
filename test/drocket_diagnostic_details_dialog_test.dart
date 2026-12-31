@@ -104,4 +104,56 @@ void main() {
     expect(find.text('Retry-After'), findsOneWidget);
     expect(find.text('Received'), findsOneWidget);
   });
+
+  testWidgets('renders database query plan details', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: DrocketDiagnosticDetailsDialog(
+            event: <String, Object?>{
+              'category': 'database',
+              'operation': 'query',
+              'startedAt': '2026-10-08T19:42:35.000Z',
+              'success': true,
+              'metadata': <String, Object?>{
+                'sql': 'SELECT * FROM accounts WHERE id = ?',
+                'table': 'accounts',
+                'rowCount': 1,
+                'queryPlan': <Object?>[
+                  <String, Object?>{
+                    'detail': 'SEARCH accounts USING INDEX account_id',
+                  },
+                ],
+              },
+            },
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('Database query'), findsOneWidget);
+    expect(find.text('Query plan'), findsOneWidget);
+    expect(find.textContaining('SEARCH accounts'), findsNWidgets(2));
+  });
+
+  testWidgets('renders diagnostic classification details', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: DrocketDiagnosticDetailsDialog(
+            event: <String, Object?>{
+              'category': 'sync',
+              'operation': 'sync.apply',
+              'startedAt': '2026-01-01T00:00:00Z',
+              'durationMicros': 3000000,
+              'classification': 'stalled',
+            },
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('Classification'), findsOneWidget);
+    expect(find.text('Stalled'), findsOneWidget);
+  });
 }

@@ -5,25 +5,44 @@ class DrocketDiagnosticEventFilter {
     this.status = 'all',
     this.duration = 'all',
     this.size = 'all',
+    this.classification = 'all',
   });
 
   final String category;
   final String status;
   final String duration;
   final String size;
+  final String classification;
 
   bool matches(Map<String, Object?> event) {
-    if (category != 'all' && event['category'] != category) return false;
-    if (status == 'success' && event['success'] == false) return false;
-    if (status == 'error' && event['success'] != false) return false;
+    if (category != 'all' && event['category'] != category) {
+      return false;
+    }
+    if (status == 'success' && event['success'] == false) {
+      return false;
+    }
+    if (status == 'error' && event['success'] != false) {
+      return false;
+    }
+    if (classification != 'all' && event['classification'] != classification) {
+      return false;
+    }
 
     final double durationMs = _durationMs(event);
-    if (duration == 'slow' && durationMs < 100) return false;
-    if (duration == 'verySlow' && durationMs < 1000) return false;
+    if (duration == 'slow' && durationMs < 100) {
+      return false;
+    }
+    if (duration == 'verySlow' && durationMs < 1000) {
+      return false;
+    }
 
     final int sizeBytes = _sizeBytes(event);
-    if (size == 'large' && sizeBytes < 1024 * 1024) return false;
-    if (size == 'veryLarge' && sizeBytes < 10 * 1024 * 1024) return false;
+    if (size == 'large' && sizeBytes < 1024 * 1024) {
+      return false;
+    }
+    if (size == 'veryLarge' && sizeBytes < 10 * 1024 * 1024) {
+      return false;
+    }
     return true;
   }
 

@@ -14,6 +14,7 @@ class DrocketDiagnosticEventTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final bool success = event['success'] != false;
     final String category = '${event['category'] ?? 'unknown'}';
+    final String? classification = event['classification'] as String?;
     final Color categoryColor = diagnosticCategoryColor(category);
     return Card(
       margin: const EdgeInsets.only(bottom: 8),
@@ -66,6 +67,13 @@ class DrocketDiagnosticEventTile extends StatelessWidget {
                   style: Theme.of(context).textTheme.labelMedium,
                 ),
               ),
+              if (classification != null) ...<Widget>[
+                const SizedBox(width: 12),
+                Chip(
+                  label: Text(_classificationLabel(classification)),
+                  visualDensity: VisualDensity.compact,
+                ),
+              ],
               const SizedBox(width: 12),
               const SizedBox(
                 width: 20,
@@ -77,4 +85,11 @@ class DrocketDiagnosticEventTile extends StatelessWidget {
       ),
     );
   }
+
+  String _classificationLabel(String value) => switch (value) {
+        'reconnectLoop' => 'Reconnect loop',
+        'slow' => 'Slow',
+        'stalled' => 'Stalled',
+        _ => value,
+      };
 }

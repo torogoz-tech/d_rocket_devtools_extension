@@ -82,6 +82,16 @@ class DrocketDiagnosticDetailsDialog extends StatelessWidget {
         return 'Cache';
       case 'realtime':
         return 'Realtime connection';
+      case 'state':
+        return 'Resource state';
+      case 'identity':
+        return 'Identity session';
+      case 'security':
+        return 'Security';
+      case 'contracts':
+        return 'Data contract';
+      case 'operations':
+        return 'Operations';
       default:
         return 'Details';
     }
@@ -107,15 +117,31 @@ class DrocketDiagnosticDetailsDialog extends StatelessWidget {
           formatDiagnosticTimestamp(event['finishedAt']),
         ),
         _detail(context, 'Duration', durationLabel),
+        if (event['classification'] != null)
+          _detail(
+            context,
+            'Classification',
+            _classificationLabel('${event['classification']}'),
+          ),
         if (event['statusCode'] != null)
           _detail(context, 'HTTP status', '${event['statusCode']}'),
       ],
     );
   }
 
+  String _classificationLabel(String value) => switch (value) {
+        'reconnectLoop' => 'Reconnect loop',
+        'slow' => 'Slow',
+        'stalled' => 'Stalled',
+        _ => value,
+      };
+
   Widget _categoryDetails(BuildContext context) {
     if (category == 'rest') {
       return _restDetails(context);
+    }
+    if (category == 'database') {
+      return _databaseDetails(context);
     }
     final keys = _keysForCategory;
     final details = keys
@@ -126,6 +152,31 @@ class DrocketDiagnosticDetailsDialog extends StatelessWidget {
       return _valuePanel(context, 'No additional details were recorded.');
     }
     return Wrap(spacing: 28, runSpacing: 14, children: details);
+  }
+
+  Widget _databaseDetails(BuildContext context) {
+    final List<Object?> plan = metadata['queryPlan'] is List
+        ? (metadata['queryPlan']! as List).toList(growable: false)
+        : const <Object?>[];
+    final List<Widget> values = _keysForCategory
+        .where((key) => metadata[key] != null)
+        .map((key) => _detail(context, _labelFor(key), '${metadata[key]}'))
+        .toList(growable: false);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        if (values.isNotEmpty)
+          Wrap(spacing: 28, runSpacing: 14, children: values),
+        if (plan.isNotEmpty) ...<Widget>[
+          const SizedBox(height: 16),
+          _sectionTitle(context, 'Query plan'),
+          ...plan
+              .map((step) => _valuePanel(context, formatDiagnosticValue(step))),
+        ],
+        if (values.isEmpty && plan.isEmpty)
+          _valuePanel(context, 'No database inspection details were recorded.'),
+      ],
+    );
   }
 
   Widget _restDetails(BuildContext context) {
@@ -340,6 +391,10 @@ class DrocketDiagnosticDetailsDialog extends StatelessWidget {
           'bindCount',
           'bindTypes',
           'rowCount',
+          'table',
+          'index',
+          'migration',
+          'queryPlan',
         ];
       case 'migration':
         return <String>['id', 'name', 'steps'];

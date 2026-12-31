@@ -26,4 +26,18 @@ void main() {
       isFalse,
     );
   });
+
+  test('filters deterministic diagnostic classifications', () {
+    const DrocketDiagnosticEventFilter filter = DrocketDiagnosticEventFilter(
+      classification: 'stalled',
+    );
+    expect(
+      filter.matches(<String, Object?>{'classification': 'stalled'}),
+      isTrue,
+    );
+    expect(
+      filter.matches(<String, Object?>{'classification': 'slow'}),
+      isFalse,
+    );
+  });
 }

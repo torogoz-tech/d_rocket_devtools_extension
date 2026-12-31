@@ -14,6 +14,16 @@ Color diagnosticCategoryColor(String category) {
       return Colors.orangeAccent;
     case 'realtime':
       return Colors.indigoAccent;
+    case 'state':
+      return Colors.cyanAccent;
+    case 'identity':
+      return Colors.greenAccent;
+    case 'security':
+      return Colors.redAccent;
+    case 'contracts':
+      return Colors.pinkAccent;
+    case 'operations':
+      return Colors.lightBlueAccent;
     default:
       return Colors.blueGrey;
   }
@@ -33,6 +43,16 @@ IconData diagnosticCategoryIcon(String category) {
       return Icons.cached;
     case 'realtime':
       return Icons.wifi_tethering;
+    case 'state':
+      return Icons.account_tree_outlined;
+    case 'identity':
+      return Icons.badge_outlined;
+    case 'security':
+      return Icons.shield_outlined;
+    case 'contracts':
+      return Icons.rule_folder_outlined;
+    case 'operations':
+      return Icons.monitor_heart_outlined;
     default:
       return Icons.monitor_heart_outlined;
   }

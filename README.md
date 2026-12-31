@@ -4,6 +4,9 @@ This package contains the Flutter web source for the `d_rocket` DevTools
 extension. The published extension assets are copied into
 `d_rocket/extension/devtools`.
 
+The package also exposes a named `d_rocket_devtools_extension` library for
+consumers that need to reuse the extension's public Flutter components.
+
 Build and copy the extension with:
 
 ```bash
@@ -31,8 +34,11 @@ While the app is running in debug mode, open Flutter DevTools and select the
 appear without polling. The panel reconnects after a VM Service interruption,
 sorts by timestamp, and opens structured details for REST, SQLite/LINQ,
 migration, sync, cache, and realtime events.
-The list can be filtered by category, success/error status, duration and
-request/response payload size.
+The list can be filtered by category, success/error status, duration,
+request/response payload size and operational classification (`slow`, `stalled`
+or `reconnectLoop`). Classified events are produced by the runtime's explicit
+diagnostic threshold policy and are shown in both the event row and detail
+modal.
 REST details also show multipart boundaries and parts, Retry-After, and
 transfer progress without exposing binary payload contents.
 

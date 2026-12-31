@@ -17,11 +17,27 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: torogoz-tech/d_rocket
+          ref: main
+          path: .ci/deps/d_rocket
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
           cache: true
       - run: flutter pub get
+      - name: Configure example runtime override
+        run: |
+          printf '%s\n' \
+            'dependency_overrides:' \
+            '  d_rocket:' \
+            '    path: ../.ci/deps/d_rocket' > example/pubspec_overrides.yaml
+          (cd example && flutter pub get)
+      - name: Analyze and test integration example
+        run: |
+          (cd example && flutter analyze)
+          (cd example && flutter test --reporter=expanded)
       - run: flutter analyze
       - run: flutter test --reporter=expanded
       - name: Build extension assets
@@ -34,6 +50,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: torogoz-tech/d_rocket
+          ref: main
+          path: .ci/deps/d_rocket
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
@@ -42,6 +63,13 @@ jobs:
         run: |
           test "$(sed -n 's/^version: *//p' pubspec.yaml | head -1)" = "${GITHUB_REF#refs/tags/v}"
       - run: flutter pub get
+      - name: Configure example runtime override
+        run: |
+          printf '%s\n' \
+            'dependency_overrides:' \
+            '  d_rocket:' \
+            '    path: ../.ci/deps/d_rocket' > example/pubspec_overrides.yaml
+          (cd example && flutter pub get)
       - name: Build extension assets
         run: dart run devtools_extensions build_and_copy --source=. --dest=extension/devtools
       - run: dart run devtools_extensions validate --package=.

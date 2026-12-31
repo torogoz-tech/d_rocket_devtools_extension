@@ -32,5 +32,4 @@ class DrocketDiagnosticCategoryBadge extends StatelessWidget {
       ),
     );
   }
-
 }

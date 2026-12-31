@@ -1,6 +1,6 @@
 # d_rocket_devtools_extension 0.3.0
 
-- Targets the d_rocket 2.7.0 diagnostics protocol.
+- Targets the d_rocket 3.0.0 diagnostics protocol.
 - Supports live VM Service events, reconnect handling, category filters,
   timestamp ordering and structured detail dialogs.
 - Adds status, duration and payload-size filters, plus realtime reconnect/error

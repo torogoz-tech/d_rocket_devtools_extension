@@ -47,6 +47,12 @@ class DrocketIntegrationHomePageState
         return 12;
       case DiagnosticCategory.linq:
         return 4;
+      case DiagnosticCategory.state:
+      case DiagnosticCategory.identity:
+      case DiagnosticCategory.security:
+      case DiagnosticCategory.contracts:
+      case DiagnosticCategory.operations:
+        return 8;
     }
   }
 
@@ -103,13 +109,23 @@ class DrocketIntegrationHomePageState
         };
       case DiagnosticCategory.linq:
         return <String, Object?>{'source': 'integration-example'};
+      case DiagnosticCategory.state:
+        return <String, Object?>{'status': 'data', 'operationId': 42};
+      case DiagnosticCategory.identity:
+        return <String, Object?>{'session': 'demo', 'authenticated': true};
+      case DiagnosticCategory.security:
+        return <String, Object?>{'policy': 'redaction', 'outcome': 'safe'};
+      case DiagnosticCategory.contracts:
+        return <String, Object?>{'fingerprint': 'demo', 'compatible': true};
+      case DiagnosticCategory.operations:
+        return <String, Object?>{'health': 'ready'};
     }
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('d_rocket integration')), 
+      appBar: AppBar(title: const Text('d_rocket integration')),
       body: Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,

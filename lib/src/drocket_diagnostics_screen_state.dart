@@ -18,6 +18,7 @@ class DrocketDiagnosticsScreenState extends State<DrocketDiagnosticsScreen> {
   String filter = 'all';
   String statusFilter = 'all';
   String durationFilter = 'all';
+  String classificationFilter = 'all';
   String sizeFilter = 'all';
   String searchQuery = '';
   String? error;
@@ -164,6 +165,7 @@ class DrocketDiagnosticsScreenState extends State<DrocketDiagnosticsScreen> {
           status: statusFilter,
           duration: durationFilter,
           size: sizeFilter,
+          classification: classificationFilter,
         );
         if (!eventFilter.matches(event)) return false;
         if (searchQuery.trim().isEmpty) return true;
@@ -306,6 +308,12 @@ class DrocketDiagnosticsScreenState extends State<DrocketDiagnosticsScreen> {
                 DropdownMenuItem(value: 'sync', child: Text('Sync')),
                 DropdownMenuItem(value: 'cache', child: Text('Cache')),
                 DropdownMenuItem(value: 'realtime', child: Text('Realtime')),
+                DropdownMenuItem(value: 'state', child: Text('State')),
+                DropdownMenuItem(value: 'identity', child: Text('Identity')),
+                DropdownMenuItem(value: 'security', child: Text('Security')),
+                DropdownMenuItem(value: 'contracts', child: Text('Contracts')),
+                DropdownMenuItem(
+                    value: 'operations', child: Text('Operations')),
               ],
               onChanged: (value) => setState(() => filter = value ?? 'all'),
             ),
@@ -343,6 +351,23 @@ class DrocketDiagnosticsScreenState extends State<DrocketDiagnosticsScreen> {
               DropdownMenuItem(value: 'veryLarge', child: Text('> 10 MB')),
             ],
             onChanged: (value) => setState(() => sizeFilter = value ?? 'all'),
+          ),
+          const SizedBox(width: 10),
+          _buildFilterDropdown(
+            value: classificationFilter,
+            width: 150,
+            items: const <DropdownMenuItem<String>>[
+              DropdownMenuItem(value: 'all', child: Text('Any classification')),
+              DropdownMenuItem(value: 'slow', child: Text('Slow')),
+              DropdownMenuItem(value: 'stalled', child: Text('Stalled')),
+              DropdownMenuItem(
+                value: 'reconnectLoop',
+                child: Text('Reconnect loop'),
+              ),
+            ],
+            onChanged: (value) => setState(
+              () => classificationFilter = value ?? 'all',
+            ),
           ),
           IconButton(
             tooltip: 'Refresh events',
